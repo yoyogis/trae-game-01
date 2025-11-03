@@ -1,7 +1,8 @@
-const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../server');
-const GameProgress = require('../models/GameProgress');
+const { saveGameProgress, loadGameProgress, getAllGameProgresses } = require('../utils/storage');
+const fs = require('fs');
+const path = require('path');
 
 // 测试用的游戏进度数据
 const testProgress = {
@@ -15,24 +16,19 @@ const testProgress = {
   moves: 15
 };
 
-// 连接到测试数据库
-beforeAll(async () => {
-  // 使用内存数据库进行测试
-  await mongoose.connect('mongodb://localhost:27017/sokoban-game-test', {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-  });
-});
+// 存储文件路径
+const STORAGE_FILE = path.join(__dirname, '../data/gameProgress.json');
 
-// 在每个测试前清理数据库
-beforeEach(async () => {
-  await GameProgress.deleteMany({});
+// 在每个测试前清理存储文件
+beforeEach(() => {
+  // 确保数据目录存在
+  const dataDir = path.dirname(STORAGE_FILE);
+  if (!fs.existsSync(dataDir)) {
+    fs.mkdirSync(dataDir, { recursive: true });
+  }
+  // 清空存储文件
+  fs.writeFileSync(STORAGE_FILE, JSON.stringify({}));
 });
-
-// 在所有测试后断开数据库连接
-// afterAll(async () => {
-//   await mongoose.connection.close();
-// });
 
 // 测试保存游戏进度
 describe('POST /api/game-progress/save', () => {
@@ -49,8 +45,8 @@ describe('POST /api/game-progress/save', () => {
     expect(response.body.boxes).toEqual(testProgress.boxes);
     expect(response.body.moves).toBe(testProgress.moves);
     
-    // 验证数据是否保存到数据库
-    const savedProgress = await GameProgress.findOne({ sessionId: testProgress.sessionId });
+    // 验证数据是否保存到存储
+    const savedProgress = loadGameProgress(testProgress.sessionId);
     expect(savedProgress).not.toBeNull();
     expect(savedProgress.currentLevel).toBe(testProgress.currentLevel);
     expect(savedProgress.playerPosition).toEqual(testProgress.playerPosition);
@@ -60,7 +56,7 @@ describe('POST /api/game-progress/save', () => {
   
   it('should update existing game progress', async () => {
     // 先保存一次进度
-    await GameProgress.create(testProgress);
+    saveGameProgress(testProgress.sessionId, testProgress);
     
     // 更新进度数据
     const updatedProgress = {
@@ -78,8 +74,8 @@ describe('POST /api/game-progress/save', () => {
     expect(response.body.currentLevel).toBe(2);
     expect(response.body.moves).toBe(30);
     
-    // 验证数据是否更新到数据库
-    const savedProgress = await GameProgress.findOne({ sessionId: testProgress.sessionId });
+    // 验证数据是否更新到存储
+    const savedProgress = loadGameProgress(testProgress.sessionId);
     expect(savedProgress.currentLevel).toBe(2);
     expect(savedProgress.moves).toBe(30);
   });
@@ -98,7 +94,7 @@ describe('POST /api/game-progress/save', () => {
 describe('GET /api/game-progress/load', () => {
   it('should load game progress', async () => {
     // 先保存进度
-    await GameProgress.create(testProgress);
+    saveGameProgress(testProgress.sessionId, testProgress);
     
     const response = await request(app)
       .get(`/api/game-progress/load?sessionId=${testProgress.sessionId}`)
@@ -132,7 +128,8 @@ describe('GET /api/game-progress/all', () => {
     const progress1 = { ...testProgress, sessionId: 'session-1' };
     const progress2 = { ...testProgress, sessionId: 'session-2', currentLevel: 3 };
     
-    await GameProgress.create([progress1, progress2]);
+    saveGameProgress(progress1.sessionId, progress1);
+    saveGameProgress(progress2.sessionId, progress2);
     
     const response = await request(app)
       .get('/api/game-progress/all')
