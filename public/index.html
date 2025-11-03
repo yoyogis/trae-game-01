@@ -16,6 +16,9 @@
             <div class="move-info">
                 移动次数: <span id="move-count">0</span>
             </div>
+            <div class="online-info">
+                在线玩家: <span id="online-count">0</span>
+            </div>
         </div>
         <div class="game-area">
             <svg id="game-svg"></svg>
@@ -28,6 +31,7 @@
 
     <!-- 音效元素已移除，改用HTML5 Audio API生成 -->
 
+    <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="levels.js"></script>
     <script type="module" src="game.js"></script>
 </body>

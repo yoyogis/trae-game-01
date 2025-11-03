@@ -42,7 +42,7 @@ h1 {
     font-weight: bold;
 }
 
-.level-info, .move-info {
+.level-info, .move-info, .online-info {
     color: #555;
 }
 
