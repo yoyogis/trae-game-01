@@ -23,10 +23,26 @@ const gameState = {
 const gameSvg = document.getElementById('game-svg');
 const levelNumberElement = document.getElementById('level-number');
 const moveCountElement = document.getElementById('move-count');
+const onlineCountElement = document.getElementById('online-count');
 const resetButton = document.getElementById('reset-button');
 const nextLevelButton = document.getElementById('next-level-button');
 
 // 音效元素
+
+// Socket.io 客户端
+const socket = io();
+
+// 会话ID管理
+let sessionId = localStorage.getItem('sokobanSessionId');
+if (!sessionId) {
+    sessionId = generateSessionId();
+    localStorage.setItem('sokobanSessionId', sessionId);
+}
+
+// 生成唯一会话ID
+function generateSessionId() {
+    return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
 
 
 // 初始化游戏
@@ -36,8 +52,126 @@ function initGame() {
     nextLevelButton.addEventListener('click', nextLevel);
     document.addEventListener('keydown', handleKeyDown);
     
-    // 加载第一关
-    loadLevel(gameState.currentLevel);
+    // 加载保存的游戏进度
+    loadSavedProgress();
+    
+    // 监听Socket.io事件
+    socket.on('connect', () => {
+        console.log('Connected to server');
+    });
+    
+    socket.on('online-users', (count) => {
+        onlineCountElement.textContent = count;
+    });
+}
+
+// 加载保存的游戏进度
+async function loadSavedProgress() {
+    try {
+        const response = await fetch(`/api/game-progress/load?sessionId=${sessionId}`);
+        if (response.status === 404) {
+            // 没有保存的进度，加载第一关
+            loadLevel(gameState.currentLevel);
+            return;
+        }
+        
+        if (!response.ok) {
+            throw new Error('Failed to load saved progress');
+        }
+        
+        const savedProgress = await response.json();
+        
+        // 应用保存的进度
+        gameState.currentLevel = savedProgress.currentLevel;
+        gameState.playerPosition = savedProgress.playerPosition;
+        gameState.boxes = savedProgress.boxes;
+        gameState.moves = savedProgress.moves;
+        
+        // 加载关卡
+        loadLevelFromSavedProgress(savedProgress.currentLevel);
+        
+        console.log('Loaded saved progress');
+    } catch (error) {
+        console.error('Error loading saved progress:', error);
+        // 加载第一关
+        loadLevel(gameState.currentLevel);
+    }
+}
+
+// 从保存的进度加载关卡
+function loadLevelFromSavedProgress(levelIndex) {
+    // 重置游戏状态
+    gameState.targets = [];
+    gameState.walls = [];
+    gameState.isLevelCompleted = false;
+    nextLevelButton.disabled = true;
+    
+    // 更新关卡显示
+    levelNumberElement.textContent = levelIndex + 1;
+    moveCountElement.textContent = gameState.moves;
+    
+    // 获取关卡数据
+    const levelData = gameConfig.levels[levelIndex];
+    
+    // 计算游戏区域大小
+    const width = levelData[0].length * gameConfig.tileSize;
+    const height = levelData.length * gameConfig.tileSize;
+    
+    // 设置 SVG 画布大小
+    gameSvg.setAttribute('width', width);
+    gameSvg.setAttribute('height', height);
+    
+    // 清空 SVG 画布
+    gameSvg.innerHTML = '';
+    
+    // 解析关卡数据
+    for (let y = 0; y < levelData.length; y++) {
+        const row = levelData[y];
+        for (let x = 0; x < row.length; x++) {
+            const cell = row[x];
+            const xPos = x * gameConfig.tileSize;
+            const yPos = y * gameConfig.tileSize;
+            
+            // 渲染地板
+            const floor = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+            floor.setAttribute('x', xPos);
+            floor.setAttribute('y', yPos);
+            floor.setAttribute('width', gameConfig.tileSize);
+            floor.setAttribute('height', gameConfig.tileSize);
+            floor.classList.add('floor');
+            gameSvg.appendChild(floor);
+            
+            // 根据单元格类型渲染不同元素
+            switch (cell) {
+                case '#':
+                    // 渲染墙壁
+                    const wall = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    wall.setAttribute('x', xPos);
+                    wall.setAttribute('y', yPos);
+                    wall.setAttribute('width', gameConfig.tileSize);
+                    wall.setAttribute('height', gameConfig.tileSize);
+                    wall.classList.add('wall');
+                    gameSvg.appendChild(wall);
+                    gameState.walls.push({ x, y });
+                    break;
+                    
+                case 'T':
+                    // 渲染目标位置
+                    gameState.targets.push({ x, y });
+                    renderTarget({ x, y });
+                    break;
+            }
+        }
+    }
+    
+    // 渲染玩家
+    renderPlayer();
+    
+    // 渲染箱子
+    gameState.boxes.forEach(box => renderBox(box));
+    
+    // 检查关卡是否已经完成
+    checkLevelCompletion();
 }
 
 // 加载指定关卡
@@ -283,6 +417,41 @@ function movePlayer(dx, dy) {
     
     // 检查关卡是否完成
     checkLevelCompletion();
+    
+    // 保存游戏进度
+    saveGameProgress();
+}
+
+// 保存游戏进度
+async function saveGameProgress() {
+    try {
+        const progress = {
+            sessionId,
+            currentLevel: gameState.currentLevel,
+            playerPosition: gameState.playerPosition,
+            boxes: gameState.boxes,
+            moves: gameState.moves
+        };
+        
+        const response = await fetch('/api/game-progress/save', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(progress)
+        });
+        
+        if (!response.ok) {
+            throw new Error('Failed to save game progress');
+        }
+        
+        // 通知服务器游戏进度已更新
+        socket.emit('game-progress-updated', progress);
+        
+        console.log('Game progress saved');
+    } catch (error) {
+        console.error('Error saving game progress:', error);
+    }
 }
 
 // 检查位置是否有墙壁
@@ -355,6 +524,9 @@ function nextLevel() {
     if (gameState.currentLevel < gameConfig.levels.length - 1) {
         gameState.currentLevel++;
         loadLevel(gameState.currentLevel);
+        
+        // 保存游戏进度
+        saveGameProgress();
     }
 }
 
