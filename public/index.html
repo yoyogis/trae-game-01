@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>推箱子游戏</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="game-container">
+        <h1>推箱子游戏</h1>
+        <div class="game-info">
+            <div class="level-info">
+                关卡: <span id="level-number">1</span>
+            </div>
+            <div class="move-info">
+                移动次数: <span id="move-count">0</span>
+            </div>
+            <div class="online-info">
+                在线玩家: <span id="online-count">0</span>
+            </div>
+        </div>
+        <div class="game-area">
+            <svg id="game-svg"></svg>
+        </div>
+        <div class="game-controls">
+            <button id="reset-button">重新开始</button>
+            <button id="next-level-button" disabled>下一关</button>
+        </div>
+    </div>
+
+    <!-- 音效元素已移除，改用HTML5 Audio API生成 -->
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script type="module" src="levels.js"></script>
+    <script type="module" src="game.js"></script>
+</body>
+</html>

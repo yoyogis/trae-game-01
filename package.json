@@ -1,0 +1,33 @@
+{
+  "name": "trae-game-01",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "jest --runInBand",
+    "start": "node server.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yoyogis/trae-game-01.git"
+  },
+  "keywords": [],
+  "bugs": {
+    "url": "https://github.com/yoyogis/trae-game-01/issues"
+  },
+  "homepage": "https://github.com/yoyogis/trae-game-01#readme",
+  "dependencies": {
+    "connect-mongo": "^5.1.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "mongoose": "^8.19.2",
+    "socket.io": "^4.8.1"
+  },
+  "devDependencies": {
+    "jest": "^30.2.0",
+    "supertest": "^7.1.4"
+  }
+}
