@@ -1,0 +1,102 @@
+{
+  "session-1": {
+    "sessionId": "session-1",
+    "currentLevel": 1,
+    "playerPosition": {
+      "x": 2,
+      "y": 3
+    },
+    "boxes": [
+      {
+        "x": 4,
+        "y": 5,
+        "isOnTarget": false
+      },
+      {
+        "x": 6,
+        "y": 7,
+        "isOnTarget": true
+      }
+    ],
+    "moves": 15,
+    "lastUpdated": 1762184563825
+  },
+  "session-2": {
+    "sessionId": "session-2",
+    "currentLevel": 3,
+    "playerPosition": {
+      "x": 2,
+      "y": 3
+    },
+    "boxes": [
+      {
+        "x": 4,
+        "y": 5,
+        "isOnTarget": false
+      },
+      {
+        "x": 6,
+        "y": 7,
+        "isOnTarget": true
+      }
+    ],
+    "moves": 15,
+    "lastUpdated": 1762184563825
+  },
+  "5ehwcq5608facrpfkxacc8": {
+    "sessionId": "5ehwcq5608facrpfkxacc8",
+    "currentLevel": 0,
+    "playerPosition": {
+      "x": 4,
+      "y": 3
+    },
+    "boxes": [
+      {
+        "x": 3,
+        "y": 3,
+        "isOnTarget": false
+      }
+    ],
+    "moves": 5,
+    "lastUpdated": 1762184605145
+  },
+  "test-session-123": {
+    "sessionId": "test-session-123",
+    "currentLevel": 2,
+    "playerPosition": {
+      "x": 3,
+      "y": 4
+    },
+    "boxes": [
+      {
+        "x": 5,
+        "y": 6,
+        "isOnTarget": false
+      },
+      {
+        "x": 7,
+        "y": 8,
+        "isOnTarget": true
+      }
+    ],
+    "moves": 20,
+    "lastUpdated": 1762184701246
+  },
+  "s5ckcj5b39dww8vm506jba": {
+    "sessionId": "s5ckcj5b39dww8vm506jba",
+    "currentLevel": 0,
+    "playerPosition": {
+      "x": 4,
+      "y": 3
+    },
+    "boxes": [
+      {
+        "x": 3,
+        "y": 3,
+        "isOnTarget": false
+      }
+    ],
+    "moves": 3,
+    "lastUpdated": 1762184763114
+  }
+}

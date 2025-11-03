@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const GameProgress = require('../models/GameProgress');
+const { saveGameProgress, loadGameProgress, getAllGameProgresses } = require('../utils/storage');
 
 // 保存游戏进度
-router.post('/save', async (req, res) => {
+router.post('/save', (req, res) => {
   try {
     const { sessionId, currentLevel, playerPosition, boxes, moves } = req.body;
     
@@ -11,12 +11,14 @@ router.post('/save', async (req, res) => {
       return res.status(400).json({ message: 'Session ID is required' });
     }
     
-    // 查找或创建游戏进度
-    const gameProgress = await GameProgress.findOneAndUpdate(
-      { sessionId },
-      { currentLevel, playerPosition, boxes, moves },
-      { new: true, upsert: true }
-    );
+    // 保存游戏进度
+    const gameProgress = saveGameProgress(sessionId, {
+      sessionId,
+      currentLevel,
+      playerPosition,
+      boxes,
+      moves
+    });
     
     res.json(gameProgress);
   } catch (error) {
@@ -25,7 +27,7 @@ router.post('/save', async (req, res) => {
 });
 
 // 加载游戏进度
-router.get('/load', async (req, res) => {
+router.get('/load', (req, res) => {
   try {
     const { sessionId } = req.query;
     
@@ -33,7 +35,7 @@ router.get('/load', async (req, res) => {
       return res.status(400).json({ message: 'Session ID is required' });
     }
     
-    const gameProgress = await GameProgress.findOne({ sessionId });
+    const gameProgress = loadGameProgress(sessionId);
     
     if (!gameProgress) {
       return res.status(404).json({ message: 'No game progress found for this session' });
@@ -46,11 +48,10 @@ router.get('/load', async (req, res) => {
 });
 
 // 获取所有游戏进度（用于统计在线玩家）
-router.get('/all', async (req, res) => {
+router.get('/all', (req, res) => {
   try {
     // 获取最近30分钟内有活动的玩家
-    const thirtyMinutesAgo = new Date(Date.now() - 30 * 60 * 1000);
-    const gameProgresses = await GameProgress.find({ lastUpdated: { $gte: thirtyMinutesAgo } });
+    const gameProgresses = getAllGameProgresses();
     
     res.json(gameProgresses.map(gp => ({
       sessionId: gp.sessionId,
